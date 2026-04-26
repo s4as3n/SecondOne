@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Configurator</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f7f7f7;
+            --surface: #ffffff;
+            --surface-strong: #f0f0f0;
+            --text: #111111;
+            --muted: #6b7280;
+            --accent: #1d4ed8;
+            --border: #e5e7eb;
+            --shadow: 0 25px 50px rgba(15, 23, 42, 0.08);
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top left, rgba(255,255,255,0.95), var(--bg) 35%);
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        img {
+            max-width: 100%;
+            display: block;
+        }
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+        .hero {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(2.25rem, 4vw, 3rem);
+            letter-spacing: -0.04em;
+        }
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            max-width: 720px;
+        }
+        .layout {
+            display: grid;
+            gap: 24px;
+            grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+        }
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+        }
+        .panel h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+        }
+        .field {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: 600;
+        }
+        select,
+        .option-group {
+            width: 100%;
+        }
+        select {
+            appearance: none;
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            font-size: 1rem;
+            background: #fff;
+            color: var(--text);
+        }
+        .option-group {
+            display: grid;
+            gap: 12px;
+        }
+        .choices {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        }
+        .choice {
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.2s;
+            background: var(--surface-strong);
+        }
+        .choice:hover,
+        .choice.active {
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .choice input {
+            display: none;
+        }
+        .choice span {
+            font-weight: 600;
+            color: var(--text);
+        }
+        .swatches {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .swatch {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            position: relative;
+        }
+        .swatch::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+        }
+        .swatch.active {
+            transform: scale(1.08);
+            border-color: var(--accent);
+        }
+        .summary-card {
+            display: grid;
+            gap: 20px;
+        }
+        .summary-card .summary-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            color: var(--muted);
+        }
+        .summary-card .summary-item span:last-child {
+            color: var(--text);
+            font-weight: 600;
+        }
+        .summary-card .price-panel {
+            background: linear-gradient(180deg, rgba(29,78,216,0.12), rgba(29,78,216,0.04));
+            border-radius: 20px;
+            padding: 24px;
+            display: grid;
+            gap: 12px;
+        }
+        .summary-card .price-panel h3 {
+            margin: 0;
+            font-size: 1rem;
+            color: var(--muted);
+        }
+        .summary-card .price-panel .price {
+            margin: 0;
+            font-size: 2rem;
+            letter-spacing: -0.04em;
+            color: var(--text);
+        }
+        .summary-card .summary-badge {
+            display: inline-flex;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 14px;
+            background: #eef2ff;
+            border-radius: 999px;
+            color: #1d4ed8;
+            width: fit-content;
+            font-weight: 600;
+        }
+        .summary-label {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 560px) {
+            .page {
+                padding: 20px 16px;
+            }
+            .panel {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <section class="hero">
+            <div class="summary-badge">Phone Configurator</div>
+            <h1>Build your ideal smartphone</h1>
+            <p>Choose a brand and model, then customize storage, color, and connectivity. The summary updates instantly so you always know the final price.</p>
+        </section>
+
+        <div class="layout">
+            <section class="panel" aria-labelledby="configure-heading">
+                <h2 id="configure-heading">Configure your phone</h2>
+                <div class="field">
+                    <label for="brandSelect">Brand</label>
+                    <select id="brandSelect" aria-label="Select phone brand"></select>
+                </div>
+                <div class="field">
+                    <label for="modelSelect">Model</label>
+                    <select id="modelSelect" aria-label="Select phone model"></select>
+                </div>
+                <div class="field">
+                    <label>Storage</label>
+                    <div class="choices" id="storageChoices"></div>
+                </div>
+                <div class="field">
+                    <label>Color</label>
+                    <div class="swatches" id="colorSwatches"></div>
+                </div>
+                <div class="field">
+                    <label>Connectivity</label>
+                    <div class="choices" id="connectivityChoices"></div>
+                </div>
+            </section>
+
+            <aside class="panel summary-card" aria-labelledby="summary-heading">
+                <div>
+                    <h2 id="summary-heading">Order summary</h2>
+                    <p class="summary-label">Live pricing and selected options.</p>
+                </div>
+
+                <div class="summary-item">
+                    <span>Brand</span>
+                    <span id="summaryBrand">—</span>
+                </div>
+                <div class="summary-item">
+                    <span>Model</span>
+                    <span id="summaryModel">—</span>
+                </div>
+                <div class="summary-item">
+                    <span>Storage</span>
+                    <span id="summaryStorage">—</span>
+                </div>
+                <div class="summary-item">
+                    <span>Color</span>
+                    <span id="summaryColor">—</span>
+                </div>
+                <div class="summary-item">
+                    <span>Connectivity</span>
+                    <span id="summaryConnectivity">—</span>
+                </div>
+
+                <div class="price-panel">
+                    <h3>Total price</h3>
+                    <p class="price" id="summaryPrice">$0</p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        // Data object with brands, models, and base prices.
+        const phoneData = {
+            Apple: {
+                models: {
+                    "iPhone 15": 799,
+                    "iPhone 15 Pro": 999,
+                    "iPhone 15 Pro Max": 1199
+                }
+            },
+            Samsung: {
+                models: {
+                    "Galaxy S24": 799,
+                    "Galaxy S24+": 999,
+                    "Galaxy S24 Ultra": 1199
+                }
+            },
+            Google: {
+                models: {
+                    "Pixel 8": 699,
+                    "Pixel 8 Pro": 899,
+                    "Pixel 8a": 499
+                }
+            }
+        };
+
+        // To extend the data object and add more phones, use this pattern:
+        // phoneData['OnePlus'] = { models: { 'OnePlus 12': 899, 'OnePlus 12R': 699 } };
+        // Then the brand dropdown and model options will update automatically.
+
+        const storageOptions = {
+            "128GB": 0,
+            "256GB": 150,
+            "512GB": 300
+        };
+
+        const colorOptions = [
+            { name: "Space Black", value: "#1f2937" },
+            { name: "Starlight", value: "#f9fafb" },
+            { name: "Midnight Blue", value: "#0f172a" },
+            { name: "Rose Gold", value: "#f5c6c6" }
+        ];
+
+        const connectivityOptions = {
+            "Wi-Fi": 0,
+            "5G": 120
+        };
+
+        const brandSelect = document.getElementById('brandSelect');
+        const modelSelect = document.getElementById('modelSelect');
+        const storageChoices = document.getElementById('storageChoices');
+        const colorSwatches = document.getElementById('colorSwatches');
+        const connectivityChoices = document.getElementById('connectivityChoices');
+
+        const summaryBrand = document.getElementById('summaryBrand');
+        const summaryModel = document.getElementById('summaryModel');
+        const summaryStorage = document.getElementById('summaryStorage');
+        const summaryColor = document.getElementById('summaryColor');
+        const summaryConnectivity = document.getElementById('summaryConnectivity');
+        const summaryPrice = document.getElementById('summaryPrice');
+
+        const state = {
+            brand: 'Apple',
+            model: 'iPhone 15',
+            storage: '128GB',
+            color: colorOptions[0],
+            connectivity: 'Wi-Fi'
+        };
+
+        function populateBrands() {
+            brandSelect.innerHTML = Object.keys(phoneData).map(brand => {
+                return `<option value="${brand}">${brand}</option>`;
+            }).join('');
+        }
+
+        function populateModels() {
+            const models = phoneData[state.brand].models;
+            modelSelect.innerHTML = Object.keys(models).map(model => {
+                const selected = model === state.model ? 'selected' : '';
+                return `<option value="${model}" ${selected}>${model}</option>`;
+            }).join('');
+        }
+
+        function createRadioChoices(container, options, selectedValue, onSelect) {
+            container.innerHTML = '';
+            Object.entries(options).forEach(([label, price]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'choice';
+                button.innerHTML = `<span>${label}</span><span>${price > 0 ? `+$${price}` : 'Base'}</span>`;
+                if (label === selectedValue) button.classList.add('active');
+                button.addEventListener('click', () => {
+                    state.storage = label;
+                    updateActiveChoices(container, label);
+                    refreshSummary();
+                    onSelect(label);
+                });
+                container.appendChild(button);
+            });
+        }
+
+        function updateActiveChoices(container, selectedLabel) {
+            container.querySelectorAll('.choice').forEach(choice => {
+                choice.classList.toggle('active', choice.textContent.trim().startsWith(selectedLabel));
+            });
+        }
+
+        function createConnectivityChoices() {
+            connectivityChoices.innerHTML = '';
+            Object.keys(connectivityOptions).forEach(option => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'choice';
+                button.textContent = option;
+                if (option === state.connectivity) button.classList.add('active');
+                button.addEventListener('click', () => {
+                    state.connectivity = option;
+                    connectivityChoices.querySelectorAll('.choice').forEach(choice => {
+                        choice.classList.toggle('active', choice.textContent === option);
+                    });
+                    refreshSummary();
+                });
+                connectivityChoices.appendChild(button);
+            });
+        }
+
+        function createColorSwatches() {
+            colorSwatches.innerHTML = '';
+            colorOptions.forEach(color => {
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = 'swatch';
+                swatch.style.backgroundColor = color.value;
+                if (color.name === state.color.name) swatch.classList.add('active');
+                swatch.title = color.name;
+                swatch.addEventListener('click', () => {
+                    state.color = color;
+                    colorSwatches.querySelectorAll('.swatch').forEach(node => node.classList.remove('active'));
+                    swatch.classList.add('active');
+                    refreshSummary();
+                });
+                colorSwatches.appendChild(swatch);
+            });
+        }
+
+        function calculatePrice() {
+            const basePrice = phoneData[state.brand].models[state.model];
+            const storagePrice = storageOptions[state.storage];
+            const connectivityPrice = connectivityOptions[state.connectivity];
+            return basePrice + storagePrice + connectivityPrice;
+        }
+
+        function refreshSummary() {
+            summaryBrand.textContent = state.brand;
+            summaryModel.textContent = state.model;
+            summaryStorage.textContent = state.storage;
+            summaryColor.textContent = state.color.name;
+            summaryConnectivity.textContent = state.connectivity;
+            summaryPrice.textContent = `$${calculatePrice().toLocaleString()}`;
+        }
+
+        brandSelect.addEventListener('change', event => {
+            state.brand = event.target.value;
+            const firstModel = Object.keys(phoneData[state.brand].models)[0];
+            state.model = firstModel;
+            populateModels();
+            refreshSummary();
+        });
+
+        modelSelect.addEventListener('change', event => {
+            state.model = event.target.value;
+            refreshSummary();
+        });
+
+        // Initialize the configurator.
+        populateBrands();
+        populateModels();
+        createRadioChoices(storageChoices, storageOptions, state.storage, () => {});
+        createColorSwatches();
+        createConnectivityChoices();
+        refreshSummary();
+    </script>
+</body>
+</html>
